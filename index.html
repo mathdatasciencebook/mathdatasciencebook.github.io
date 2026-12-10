@@ -3,18 +3,16 @@
 
 {% include header.html %}
 
-<p>
-<i>Math for Data Science</i> is a comprehensive treatment that is accessible to readers with working knowledge of calculus and linear geometry. It is in three parts which share a common vocabulary: linear geometry and principal components, then  calculus, probability, and statistics, then machine learning. The reward for following the climb is a single geometric framework in which the same ideas - projection, convexity, information - recur at every level. This web site  reflects the latest edition in pre-production.
+<i>Math for Data Science</i> is a comprehensive treatment that is accessible to readers with a working knowledge of calculus and matrices. It is in three parts which share a common vocabulary: linear geometry and principal components, then calculus, probability, and statistics, then machine learning. The reward for following the climb is a single geometric framework in which the same ideas &mdash; projection, convexity, information &mdash; recur at every level. This web site reflects the second edition, now in pre-production.
 </p>
 <div class="asterism">⁂</div>
 <p>
-The first part (Chapters 1–3) develops linear geometry and principal components: eigenvectors as maximum variance directions, the pseudoinverse as the "closest twice" solution, the singular value decomposition as rotation, scaling, rotation.
+The first part (Chapters 1&ndash;3) develops linear geometry and principal components: eigenvectors as maximum variance directions, the pseudoinverse as the &ldquo;closest twice&rdquo; solution, the singular value decomposition as rotation, scaling, rotation.
 </p><p>
-The second part (Chapters 4–6) develops calculus, probability, and statistics from first principles: information and the cumulant-generating function as convex duals, the central limit theorem proved via moment-generating functions, and maximum likelihood estimator convergence derived using information and surprisal.
+The second part (Chapters 4&ndash;6) develops calculus, probability, and statistics from first principles: information and the cumulant-generating function as convex duals, the central limit theorem proved via moment-generating functions, and the convergence of the maximum likelihood estimator derived using information and surprisal.
 </p><p>
-The third part (Chapter 7) develops neural network training: trainability — the question of whether gradient descent converges — is characterized precisely for logistic regression in terms of the geometry of convex hulls, the resulting dichotomy with the perceptron follows, and stochastic gradient descent is carefully derived for strongly convex losses.
+The third part (Chapter 7) develops the trainability of single-layer neural networks. Every dataset is either not separable, separable but not margin separable, or margin separable, and this decides whether logistic loss and perceptron loss have minimizers &mdash; exactly one of them does &mdash; and what gradient descent does: it converges to the minimizer, diverges in the direction of the maximum-margin weight, or, in the middle case, splits into a part that converges and a part that turns toward the maximum-margin weight within the span of the separating weights. The middle case is the typical one: Iris and MNIST both belong to it, MNIST being separable by a single pixel, but not margin separable. Stochastic gradient descent is derived for strongly convex losses.
 </p><p>
-Concepts are motivated by data and developed geometrically, theorems are proved from first principles, and the material is supported by Python code. Included are 481 exercises together with all solutions, and eight appendices supply the background the main text assumes.
+Concepts are motivated by data and developed geometrically, theorems are proved from first principles, and the material is supported by Python code. Included are 483 exercises together with all solutions, and eight appendices supply the background the main text assumes.
 </p>
-
 {% include footer.html %}
