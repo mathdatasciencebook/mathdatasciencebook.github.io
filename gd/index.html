@@ -27,6 +27,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px;padding:8px
 .fig>canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .hint{position:absolute;left:12px;bottom:10px;font-size:14px;font-style:italic;color:var(--mute);pointer-events:none;background:color-mix(in srgb,var(--bg) 80%,transparent);padding:3px 8px;border-radius:4px}
 .key{position:absolute;right:10px;top:10px;font-size:15px;background:color-mix(in srgb,var(--panel) 88%,transparent);border:1px solid var(--rule);border-radius:4px;padding:6px 10px;display:grid;gap:2px}
+.key>span[hidden]{display:none}
 .key>span{display:flex;align-items:center;gap:7px;white-space:nowrap}
 .key>span>i{display:inline-block;width:18px;height:4px;border-radius:2px}
 .key>span>i.sq{width:11px;height:11px;border-radius:1px;opacity:.55;border:1px solid currentColor}
@@ -102,9 +103,9 @@ header a,.note a,footer a{color:inherit;text-decoration:underline;text-decoratio
   <div class="fig" id="fig">
     <div class="key" aria-label="Arrow legend">
       <span><i style="background:#00c8e0"></i><b data-tex="-\nabla f(w)"></b></span>
-      <span><i style="background:#ff3db8"></i><b data-tex="s\,(w-w^-)"></b>&nbsp;or&nbsp;<b data-tex="-\hat p"></b></span>
+      <span id="keyV"><i style="background:#ff3db8"></i><b id="keyVt"></b></span>
       <span><i style="background:#b8e000"></i><b data-tex="w^+-w"></b></span>
-      <span><i class="sq"></i><b data-tex="\sqrt{q}"></b>&nbsp;per coordinate</span>
+      <span id="keySq"><i class="sq"></i><b data-tex="\sqrt{q}"></b>&nbsp;per coordinate</span>
     </div>
     <div class="hint">Drag to rotate · scroll or pinch to zoom · right-drag to pan</div>
   </div>
@@ -173,6 +174,7 @@ const OVL = SEP.concat([[0.3, 0], [-0.45, 1]]);
 const softplus = z => Math.max(z, 0) + Math.log1p(Math.exp(-Math.abs(z)));
 const logLoss = D => (w1, w2) => { let J = 0; for (const [x, y] of D) { const z = w1 * x + w2; J += softplus(z) - y * z; } return J / D.length; };
 
+const MOAT_K2 = 1.5274736121, MOAT_K1 = 2 - MOAT_K2 * Math.exp(-15);   // f(0) = -2 and moat floor = -1 exactly
 const T = (gd, hb, nes, ada, rms, adam, s = 0.9) => ({ gd: { t: gd }, hb: { t: hb, s }, nes: { t: nes, s }, newton: {}, ada: { t: ada }, rms: { t: rms }, adam: { t: adam } });
 
 const SURFACES = {
@@ -199,6 +201,13 @@ const SURFACES = {
     f: logLoss(OVL),
     defaults: () => T(1, 1, 1, 0.5, 0.05, 0.1),
     note: 'The same ten samples plus two on the wrong side, at $x=0.3$ (label $0$) and $x=-0.45$ (label $1$). The samples are no longer separable, the loss is strictly convex, and it has a unique minimizer.'
+  },
+  moat: {
+    group: 'Extra', name: 'Bowl with a moat', tex: String.raw`f(w)=0.06\,|w|^2-k_1e^{-|w|^2/0.8}-k_2e^{-(|w|-3)^2/0.6}`,
+    dom: [-5, 5, -5, 5], start: [4.2, 1.5],
+    f: (x, y) => { const r2 = x * x + y * y, r = Math.sqrt(r2); return 0.06 * r2 - MOAT_K1 * Math.exp(-r2 / 0.8) - MOAT_K2 * Math.exp(-((r - 3) ** 2) / 0.6); },
+    defaults: () => T(0.1, 0.1, 0.05, 0.5, 0.05, 0.1),
+    note: 'A round bowl with a moat of local minima at height $-1$ on the circle $|w|\\approx2.93$, and the global minimum $f(0)=-2$ at the centre, behind a ridge of height about $0.03$ at $|w|\\approx1.72$. Here $k_2\\approx1.5275$ and $k_1\\approx2$ are chosen so these heights are exact. With the defaults, heavy ball carries enough speed over the ridge into the centre, while the other first-order methods settle in the moat. Newton reaches the centre from this start because its jumps happen to land there, not because it is guided past the ridge.'
   },
   saddle: {
     group: 'Classic', name: 'Saddle point', tex: String.raw`f(w)=\tfrac12w_1^2-\tfrac12w_2^2+0.02\,w_2^4`, dom: [-4.6, 4.6, -4.6, 4.6], start: [-3.5, 0.001],
@@ -1481,7 +1490,7 @@ for (const m of METHODS) {
 }
 const groups = {};
 for (const [key, s] of Object.entries(SURFACES)) (groups[s.group] = groups[s.group] || []).push(`<option value="${key}">${s.name}</option>`);
-$('surf').innerHTML = Object.entries(groups).map(([g, o]) => `<optgroup label="${g === 'Book' ? 'From the book' : 'From the original app'}">${o.join('')}</optgroup>`).join('');
+$('surf').innerHTML = Object.entries(groups).map(([g, o]) => `<optgroup label="${({ Book: 'From the book', Extra: 'More surfaces', Classic: 'From the original app' })[g]}">${o.join('')}</optgroup>`).join('');
 $('focus').value = 'hb';
 
 function pushTrail(o, x, y) {
@@ -1605,7 +1614,14 @@ $('stepB').onclick = () => { setPlay(false); stepAll(); acc = 0; };
 $('reset').onclick = () => reset();
 $('view').onclick = () => setCamera(!topView);
 $('surf').onchange = e => { sKey = e.target.value; setPlay(false); buildSurface(false); applyDefaults(); };
-$('focus').onchange = () => { dirty = true; };
+const KEYV = { hb: 's\\,(w-w^-)', nes: 's\\,(w-w^-)', adam: '-\\hat p' };
+const updKey = () => {
+  const id = $('focus').value;
+  $('keyV').hidden = !KEYV[id];
+  if (KEYV[id]) $('keyVt').innerHTML = tex(KEYV[id]);
+  $('keySq').hidden = !['ada', 'rms', 'adam'].includes(id);
+};
+$('focus').onchange = () => { dirty = true; updKey(); };
 $('spd').oninput = e => { $('spdO').textContent = e.target.value + ' steps/s'; };
 const quadInput = () => {
   QP.m = +$('qm').value; QP.L = Math.max(+$('qL').value, QP.m + 0.1); QP.deg = +$('qa').value;
@@ -1643,7 +1659,7 @@ function frame(now) {
 }
 for (const el of document.querySelectorAll('[data-tex]')) el.innerHTML = tex(el.dataset.tex);
 $('roNote').innerHTML = texify("Here $g^2$ and $\\sqrt{q}$ act coordinate by coordinate. Adam's two averages are written $p$ and $q$ (often $m$ and $v$), so that $m$ and $L$ keep their meaning. The arrows on the surface belong to this method; their lengths are scaled for visibility, but the numbers here are exact.");
-resize(); buildSurface(false); applyDefaults(); requestAnimationFrame(frame);
+updKey(); resize(); buildSurface(false); applyDefaults(); requestAnimationFrame(frame);
 }}
 }
 </script>
